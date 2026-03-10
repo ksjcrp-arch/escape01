@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>방탈출: 의병장 윤희순</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600;700;900&family=Noto+Sans+KR:wght@300;400;700&display=swap');
+
+  :root {
+    --bg-dark: #0d0a07;
+    --bg-room: #1a130a;
+    --stone: #2a1f14;
+    --amber: #d4820a;
+    --amber-light: #f0a832;
+    --amber-glow: #ff9500;
+    --parchment: #f5e8c8;
+    --parchment-dark: #d4c4a0;
+    --ink: #1a0f05;
+    --red-accent: #8b1a1a;
+    --green-correct: #2d6a3f;
+    --text-light: #e8d8b0;
+    --text-dim: #9a8060;
+    --border: #5a3f20;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text-light);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── 배경 파티클 효과 ── */
+  #particle-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── 화면 공통 ── */
+  .screen {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 10;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .screen.active { opacity: 1; pointer-events: all; }
+
+  /* ── 인트로 화면 ── */
+  #screen-intro {
+    background: radial-gradient(ellipse at center, #1e100500 0%, #0d0a07 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(212,130,10,0.03) 2px, rgba(212,130,10,0.03) 4px);
+  }
+
+  .intro-lanterns {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  .lantern {
+    position: absolute;
+    width: 14px; height: 22px;
+    border-radius: 3px 3px 5px 5px;
+    background: linear-gradient(180deg, #d4820a, #ff6600);
+    box-shadow: 0 0 20px 8px rgba(255,150,0,0.4), 0 0 40px 15px rgba(255,100,0,0.2);
+    animation: lanternSway 3s ease-in-out infinite alternate;
+  }
+  .lantern::before {
+    content: '';
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 2px; height: 10px; background: #8b5a1a;
+  }
+  @keyframes lanternSway {
+    from { transform: rotate(-5deg); box-shadow: 0 0 20px 8px rgba(255,150,0,0.4); }
+    to   { transform: rotate(5deg);  box-shadow: 0 0 30px 12px rgba(255,150,0,0.5); }
+  }
+
+  .intro-title {
+    text-align: center; position: relative; z-index: 2;
+  }
+  .intro-subtitle {
+    font-size: 0.9rem; letter-spacing: 0.4em; color: var(--amber);
+    margin-bottom: 1rem; font-family: 'Noto Sans KR', sans-serif; font-weight: 300;
+  }
+  .intro-main-title {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900; color: var(--parchment);
+    line-height: 1.2; margin-bottom: 0.5rem;
+    text-shadow: 0 0 40px rgba(212,130,10,0.6), 0 2px 4px rgba(0,0,0,0.8);
+  }
+  .intro-main-title span { color: var(--amber-light); }
+  .intro-desc {
+    font-size: 0.85rem; color: var(--text-dim); margin: 1.5rem 0;
+    line-height: 2; font-family: 'Noto Sans KR', sans-serif;
+    max-width: 400px; text-align: center;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--amber), var(--amber-glow));
+    color: var(--ink); font-family: 'Noto Serif KR', serif;
+    font-size: 1rem; font-weight: 700;
+    border: none; padding: 0.8rem 2.5rem; border-radius: 3px;
+    cursor: pointer; letter-spacing: 0.15em;
+    box-shadow: 0 4px 20px rgba(212,130,10,0.4);
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(212,130,10,0.6);
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.2), transparent);
+  }
+
+  /* ── 방 전환 오버레이 ── */
+  #transition-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: #0d0a07;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 1rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  #transition-overlay.show { opacity: 1; pointer-events: all; }
+  .transition-text {
+    font-size: 1.4rem; color: var(--amber); letter-spacing: 0.2em;
+  }
+  .transition-bar-wrap {
+    width: 200px; height: 3px; background: #2a1f14; border-radius: 2px;
+  }
+  .transition-bar {
+    height: 100%; width: 0; background: var(--amber-light);
+    border-radius: 2px; transition: width 1s ease;
+  }
+
+  /* ── 게임 레이아웃 ── */
+  #screen-game {
+    padding: 1rem;
+    background: radial-gradient(ellipse at 50% 30%, #1e130800 0%, var(--bg-dark) 80%);
+  }
+
+  .game-wrapper {
+    width: 100%; max-width: 800px;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+
+  /* 상단 HUD */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.5rem 1rem;
+    background: rgba(26,19,10,0.9);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .hud-rooms {
+    display: flex; gap: 0.4rem;
+  }
+  .hud-room-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.3s;
+  }
+  .hud-room-dot.done {
+    border-color: var(--amber); background: rgba(212,130,10,0.2);
+    color: var(--amber-light);
+  }
+  .hud-room-dot.current {
+    border-color: var(--amber-glow); background: rgba(255,149,0,0.3);
+    color: #fff; box-shadow: 0 0 8px rgba(255,149,0,0.5);
+  }
+  .hud-score {
+    font-size: 0.8rem; color: var(--amber);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .hud-timer {
+    font-size: 0.9rem; font-weight: 700; color: var(--parchment);
+    min-width: 50px; text-align: right;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .hud-timer.urgent { color: #ff4444; animation: pulse 0.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  /* 방 패널 */
+  .room-panel {
+    background: var(--bg-room);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .room-panel::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg, transparent, transparent 10px,
+      rgba(212,130,10,0.015) 10px, rgba(212,130,10,0.015) 20px
+    );
+    pointer-events: none;
+  }
+
+  .room-header {
+    padding: 0.8rem 1.2rem;
+    background: linear-gradient(135deg, var(--stone), rgba(42,31,20,0.5));
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .room-number {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--amber), var(--amber-glow));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 0.8rem; color: var(--ink);
+    flex-shrink: 0;
+  }
+  .room-title {
+    font-size: 1rem; font-weight: 700; color: var(--parchment);
+    letter-spacing: 0.08em;
+  }
+  .room-tag {
+    margin-left: auto; font-size: 0.65rem; padding: 0.2rem 0.6rem;
+    background: rgba(212,130,10,0.15); border: 1px solid rgba(212,130,10,0.3);
+    border-radius: 20px; color: var(--amber);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  .room-body { padding: 1.2rem; }
+
+  /* 미션 설명 */
+  .mission-text {
+    font-size: 0.82rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    line-height: 1.8; margin-bottom: 1rem;
+    padding: 0.6rem 0.8rem;
+    background: rgba(0,0,0,0.2);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 3px 3px 0;
+  }
+
+  /* ────────────────────────────────
+     방 1 — OX 게임
+  ──────────────────────────────── */
+  .ox-question {
+    font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+    color: var(--parchment); text-align: center;
+    line-height: 1.7; min-height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 1rem;
+    font-weight: 600;
+  }
+  .ox-progress {
+    text-align: center; font-size: 0.75rem;
+    color: var(--text-dim); margin-bottom: 0.6rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .ox-timer-bar {
+    height: 4px; background: #2a1f14; border-radius: 2px;
+    margin-bottom: 1rem; overflow: hidden;
+  }
+  .ox-timer-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--amber-light), var(--amber-glow));
+    transition: width 0.1s linear, background-color 0.3s;
+  }
+  .ox-timer-fill.low { background: linear-gradient(90deg, #ff4444, #ff2020); }
+  .ox-buttons {
+    display: flex; gap: 1rem; justify-content: center; margin-top: 0.8rem;
+  }
+  .ox-btn {
+    flex: 1; max-width: 160px; padding: 1rem;
+    border: 2px solid; border-radius: 6px;
+    font-size: 2rem; font-weight: 900; cursor: pointer;
+    transition: all 0.15s; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ox-btn.o-btn { border-color: #2d9e4f; color: #2d9e4f; }
+  .ox-btn.x-btn { border-color: var(--red-accent); color: var(--red-accent); }
+  .ox-btn:hover { transform: scale(1.05); }
+  .ox-btn.o-btn:hover { background: rgba(45,158,79,0.15); }
+  .ox-btn.x-btn:hover { background: rgba(139,26,26,0.15); }
+  .ox-btn.flash-correct { background: rgba(45,158,79,0.4); border-color: #4dff80; }
+  .ox-btn.flash-wrong   { background: rgba(255,60,60,0.4); border-color: #ff4444; }
+  .ox-feedback {
+    text-align: center; min-height: 1.5rem;
+    font-size: 0.8rem; font-family: 'Noto Sans KR', sans-serif;
+    color: var(--amber-light); line-height: 1.5; margin-top: 0.3rem;
+  }
+  .ox-score-display {
+    display: flex; justify-content: center; gap: 0.4rem; margin-top: 0.6rem;
+  }
+  .ox-star {
+    font-size: 1.1rem;
+    filter: grayscale(1);
+    transition: filter 0.3s;
+  }
+  .ox-star.on { filter: none; }
+
+  /* ────────────────────────────────
+     방 2 — 시간순 배열
+  ──────────────────────────────── */
+  .timeline-instruction {
+    text-align: center; font-size: 0.8rem;
+    color: var(--amber); margin-bottom: 0.8rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .timeline-cards {
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .timeline-card {
+    padding: 0.65rem 1rem;
+    background: rgba(42,31,20,0.6);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: grab;
+    display: flex; align-items: center; gap: 0.8rem;
+    transition: all 0.15s;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.85rem;
+    position: relative;
+  }
+  .timeline-card:active { cursor: grabbing; }
+  .timeline-card.dragging {
+    opacity: 0.5; border-color: var(--amber);
+    transform: scale(1.02);
+  }
+  .timeline-card.drag-over {
+    border-color: var(--amber-glow);
+    background: rgba(212,130,10,0.1);
+  }
+  .timeline-card.correct-pos {
+    border-color: var(--green-correct);
+    background: rgba(45,106,63,0.2);
+  }
+  .timeline-drag-handle {
+    color: var(--text-dim); font-size: 1rem; flex-shrink: 0;
+  }
+  .timeline-card-text { flex: 1; color: var(--text-light); line-height: 1.5; }
+  .timeline-check-btn {
+    display: block; width: 100%; margin-top: 1rem;
+    padding: 0.7rem; background: transparent;
+    border: 1px solid var(--amber); border-radius: 3px;
+    color: var(--amber); font-family: 'Noto Serif KR', serif;
+    font-size: 0.9rem; cursor: pointer; letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .timeline-check-btn:hover { background: rgba(212,130,10,0.1); }
+
+  /* ────────────────────────────────
+     방 3 — 대화 선택지
+  ──────────────────────────────── */
+  .dialogue-scene {
+    padding: 0.8rem;
+    background: rgba(0,0,0,0.25);
+    border-radius: 4px; margin-bottom: 0.8rem;
+  }
+  .dialogue-situation {
+    font-size: 0.8rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    line-height: 1.8; margin-bottom: 0.6rem;
+  }
+  .dialogue-question {
+    font-size: 0.88rem; color: var(--amber-light);
+    font-weight: 700; letter-spacing: 0.05em;
+  }
+  .dialogue-progress {
+    font-size: 0.72rem; color: var(--text-dim);
+    text-align: right; margin-bottom: 0.5rem;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .dialogue-choices { display: flex; flex-direction: column; gap: 0.5rem; }
+  .dialogue-choice {
+    padding: 0.7rem 1rem;
+    background: rgba(42,31,20,0.5);
+    border: 1px solid var(--border);
+    border-radius: 4px; cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.82rem; color: var(--text-light);
+    line-height: 1.6; text-align: left;
+    transition: all 0.2s;
+  }
+  .dialogue-choice:hover:not(:disabled) {
+    border-color: var(--amber);
+    background: rgba(212,130,10,0.08);
+  }
+  .dialogue-choice.selected-correct {
+    border-color: #4dff80; background: rgba(45,158,79,0.15);
+    color: #a0ffb8;
+  }
+  .dialogue-choice.selected-wrong {
+    border-color: #ff4444; background: rgba(255,60,60,0.1);
+    color: #ffaaaa;
+  }
+  .dialogue-choice.reveal-correct {
+    border-color: #4dff80; background: rgba(45,158,79,0.1);
+  }
+  .dialogue-feedback {
+    margin-top: 0.7rem; padding: 0.5rem 0.8rem;
+    border-radius: 3px; font-size: 0.8rem;
+    font-family: 'Noto Sans KR', sans-serif;
+    line-height: 1.6; display: none;
+  }
+  .dialogue-feedback.show { display: block; }
+  .dialogue-feedback.correct {
+    background: rgba(45,106,63,0.2); border: 1px solid #4dff8044;
+    color: #a0ffb8;
+  }
+  .dialogue-feedback.wrong {
+    background: rgba(139,26,26,0.2); border: 1px solid #ff444444;
+    color: #ffaaaa;
+  }
+  .dialogue-next-btn {
+    margin-top: 0.8rem; padding: 0.5rem 1.5rem;
+    background: transparent; border: 1px solid var(--amber);
+    color: var(--amber); border-radius: 3px;
+    font-family: 'Noto Serif KR', serif; cursor: pointer;
+    font-size: 0.82rem; display: none; transition: all 0.2s;
+  }
+  .dialogue-next-btn.show { display: inline-block; }
+  .dialogue-next-btn:hover { background: rgba(212,130,10,0.1); }
+
+  /* ────────────────────────────────
+     방 4 — 단어 매칭
+  ──────────────────────────────── */
+  .match-container {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem;
+    align-items: start;
+  }
+  .match-col-label {
+    text-align: center; font-size: 0.7rem; color: var(--amber);
+    font-family: 'Noto Sans KR', sans-serif;
+    letter-spacing: 0.1em; margin-bottom: 0.3rem;
+    padding-bottom: 0.3rem; border-bottom: 1px solid var(--border);
+  }
+  .match-lines-svg {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .match-panel {
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .match-item {
+    padding: 0.55rem 0.8rem;
+    background: rgba(42,31,20,0.6);
+    border: 1px solid var(--border);
+    border-radius: 4px; cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.78rem; color: var(--text-light);
+    transition: all 0.2s; line-height: 1.5;
+    min-height: 44px; display: flex; align-items: center;
+  }
+  .match-item:hover { border-color: var(--amber); background: rgba(212,130,10,0.08); }
+  .match-item.selected { border-color: var(--amber-glow); background: rgba(255,149,0,0.15); color: #fff; }
+  .match-item.matched { border-color: #4dff80; background: rgba(45,158,79,0.15); color: #a0ffb8; cursor: default; }
+  .match-item.wrong-flash { border-color: #ff4444; background: rgba(255,60,60,0.15); }
+  .match-divider { display: flex; align-items: center; justify-content: center; }
+  .match-connector-area {
+    position: relative; width: 40px;
+    height: 100%;
+  }
+
+  /* ────────────────────────────────
+     방 5 — 빈칸 채우기 + 암호
+  ──────────────────────────────── */
+  .blanks-questions { display: flex; flex-direction: column; gap: 0.8rem; }
+  .blank-row {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
+    font-size: 0.85rem; color: var(--text-light);
+    font-family: 'Noto Sans KR', sans-serif;
+    line-height: 1.8;
+    padding: 0.6rem 0.8rem;
+    background: rgba(0,0,0,0.2);
+    border-radius: 4px; border: 1px solid var(--border);
+  }
+  .blank-input {
+    background: rgba(42,31,20,0.8);
+    border: 1px solid var(--border);
+    border-bottom: 2px solid var(--amber);
+    color: var(--parchment);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.85rem; padding: 0.2rem 0.5rem;
+    border-radius: 2px; outline: none;
+    width: 90px; text-align: center;
+    transition: all 0.2s;
+  }
+  .blank-input:focus { border-color: var(--amber-glow); box-shadow: 0 0 8px rgba(255,149,0,0.2); }
+  .blank-input.correct { border-color: #4dff80; background: rgba(45,158,79,0.15); color: #a0ffb8; }
+  .blank-input.wrong   { border-color: #ff4444; animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .blanks-check-btn {
+    display: block; width: 100%; margin-top: 0.8rem;
+    padding: 0.65rem; background: transparent;
+    border: 1px solid var(--amber); border-radius: 3px;
+    color: var(--amber); font-family: 'Noto Serif KR', serif;
+    font-size: 0.88rem; cursor: pointer; letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .blanks-check-btn:hover { background: rgba(212,130,10,0.1); }
+
+  .password-section {
+    margin-top: 1rem; padding: 1rem;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--amber); border-radius: 4px;
+    text-align: center; display: none;
+  }
+  .password-section.show { display: block; }
+  .password-hint {
+    font-size: 0.78rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif; margin-bottom: 0.6rem;
+    line-height: 1.8;
+  }
+  .password-hint strong { color: var(--amber-light); }
+  .password-input-row {
+    display: flex; gap: 0.5rem; justify-content: center; align-items: center;
+    flex-wrap: wrap;
+  }
+  .password-input {
+    background: rgba(42,31,20,0.8);
+    border: 2px solid var(--amber);
+    color: var(--parchment); font-family: 'Noto Serif KR', serif;
+    font-size: 1.2rem; padding: 0.4rem 1rem;
+    border-radius: 3px; outline: none; text-align: center;
+    width: 140px; letter-spacing: 0.3em;
+    transition: all 0.2s;
+  }
+  .password-input:focus { box-shadow: 0 0 15px rgba(212,130,10,0.4); }
+  .password-submit {
+    padding: 0.5rem 1.2rem;
+    background: linear-gradient(135deg, var(--amber), var(--amber-glow));
+    color: var(--ink); font-family: 'Noto Serif KR', serif;
+    font-size: 0.88rem; font-weight: 700; border: none;
+    border-radius: 3px; cursor: pointer; letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .password-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(212,130,10,0.4); }
+  .password-feedback {
+    margin-top: 0.5rem; font-size: 0.78rem;
+    font-family: 'Noto Sans KR', sans-serif; min-height: 1.2rem;
+  }
+
+  /* ── 클리어 메시지 ── */
+  .room-clear-banner {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(13,10,7,0.92);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 0.8rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s;
+    border-radius: 6px;
+  }
+  .room-clear-banner.show { opacity: 1; pointer-events: all; }
+  .clear-icon { font-size: 3rem; }
+  .clear-title {
+    font-size: 1.4rem; font-weight: 900; color: var(--amber-light);
+    letter-spacing: 0.1em;
+  }
+  .clear-desc {
+    font-size: 0.82rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif; text-align: center;
+    max-width: 300px; line-height: 1.8;
+  }
+  .clear-next-btn {
+    padding: 0.65rem 2rem;
+    background: linear-gradient(135deg, var(--amber), var(--amber-glow));
+    color: var(--ink); font-family: 'Noto Serif KR', serif;
+    font-size: 0.9rem; font-weight: 700; border: none;
+    border-radius: 3px; cursor: pointer; letter-spacing: 0.1em;
+    box-shadow: 0 4px 20px rgba(212,130,10,0.4);
+    transition: all 0.2s;
+  }
+  .clear-next-btn:hover { transform: translateY(-2px); }
+
+  /* ── 엔딩 화면 ── */
+  #screen-ending {
+    background: radial-gradient(ellipse at center, #1a100200 0%, var(--bg-dark) 70%);
+  }
+  .ending-content {
+    text-align: center; max-width: 560px; z-index: 2;
+    animation: fadeInUp 1s ease forwards;
+  }
+  @keyframes fadeInUp {
+    from { opacity:0; transform:translateY(30px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .ending-seal {
+    font-size: 4rem; margin-bottom: 0.5rem;
+    filter: drop-shadow(0 0 20px rgba(212,130,10,0.8));
+  }
+  .ending-title {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 900; color: var(--parchment);
+    text-shadow: 0 0 30px rgba(212,130,10,0.5);
+    margin-bottom: 0.5rem; line-height: 1.3;
+  }
+  .ending-title span { color: var(--amber-light); }
+  .ending-score {
+    font-size: 1rem; color: var(--amber);
+    margin: 0.8rem 0 1rem; font-family: 'Noto Sans KR', sans-serif;
+  }
+  .ending-bio {
+    font-size: 0.8rem; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    line-height: 2; border-top: 1px solid var(--border);
+    padding-top: 1rem; margin-top: 0.5rem;
+    text-align: left;
+  }
+  .ending-bio strong { color: var(--amber-light); }
+  .ending-restart {
+    margin-top: 1.2rem; padding: 0.65rem 2rem;
+    background: transparent; border: 1px solid var(--amber);
+    color: var(--amber); font-family: 'Noto Serif KR', serif;
+    font-size: 0.88rem; cursor: pointer; letter-spacing: 0.1em;
+    border-radius: 3px; transition: all 0.2s;
+  }
+  .ending-restart:hover { background: rgba(212,130,10,0.1); }
+
+  /* ── 힌트 ── */
+  .hint-countdown {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    margin-top: 0.5rem; padding: 0.25rem 0.7rem;
+    background: rgba(212,130,10,0.04);
+    border: 1px dashed rgba(212,130,10,0.25);
+    border-radius: 20px; color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif; font-size: 0.7rem;
+    letter-spacing: 0.03em; transition: opacity 0.5s;
+  }
+  .hint-countdown.hidden { opacity: 0; pointer-events: none; }
+  .hint-countdown-num { color: var(--amber); font-weight: 700; min-width: 28px; }
+  .hint-box {
+    display: none; margin-top: 0.6rem;
+    padding: 0.7rem 0.9rem;
+    background: rgba(212,130,10,0.07);
+    border: 1px solid rgba(212,130,10,0.3);
+    border-radius: 4px;
+    font-family: 'Noto Sans KR', sans-serif; font-size: 0.78rem;
+    color: var(--amber-light); line-height: 1.9;
+    animation: hintAppear 0.5s ease forwards;
+  }
+  .hint-box.show { display: block; }
+  @keyframes hintAppear {
+    from { opacity:0; transform:translateY(-6px); max-height:0; }
+    to   { opacity:1; transform:translateY(0);    max-height:200px; }
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Scrollable game area */
+  #screen-game { overflow-y: auto; }
+  .game-wrapper { padding-bottom: 1rem; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .match-container { grid-template-columns: 1fr; }
+    .match-divider { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+
+<!-- ── 인트로 ── -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-lanterns" id="lanterns"></div>
+  <div class="intro-title">
+    <div class="intro-subtitle">🔒 역사 방탈출 · 1905년 일제 감옥</div>
+    <h1 class="intro-main-title">의병장<br><span>윤희순</span></h1>
+    <p class="intro-desc">
+      을사늑약이 체결된 1905년,<br>
+      당신은 일제 감옥에 갇혀 있습니다.<br>
+      5개의 방을 탈출하며 <strong style="color:var(--amber-light)">조선 최초 여성 의병장</strong>의<br>
+      삶과 정신을 배우세요.
+    </p>
+    <button class="btn-primary" id="btn-start">탈출 시작하기 →</button>
+  </div>
+</div>
+
+<!-- ── 전환 오버레이 ── -->
+<div id="transition-overlay">
+  <div class="transition-text" id="transition-text">다음 방으로...</div>
+  <div class="transition-bar-wrap"><div class="transition-bar" id="transition-bar"></div></div>
+</div>
+
+<!-- ── 게임 화면 ── -->
+<div class="screen" id="screen-game">
+  <div class="game-wrapper">
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-rooms" id="hud-rooms"></div>
+      <div class="hud-score" id="hud-score">점수: 0</div>
+      <div class="hud-timer" id="hud-timer"></div>
+    </div>
+    <!-- 방 콘텐츠 -->
+    <div class="room-panel" id="room-panel">
+      <div id="room-content"></div>
+      <div class="room-clear-banner" id="room-clear-banner">
+        <div class="clear-icon" id="clear-icon">🔓</div>
+        <div class="clear-title" id="clear-title">방 탈출 성공!</div>
+        <div class="clear-desc" id="clear-desc"></div>
+        <button class="clear-next-btn" id="clear-next-btn">다음 방으로 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 엔딩 ── -->
+<div class="screen" id="screen-ending">
+  <div class="ending-content">
+    <div class="ending-seal">🔓</div>
+    <h2 class="ending-title">자유! <span>탈출 성공!</span></h2>
+    <p class="ending-score" id="ending-score"></p>
+    <div class="ending-bio">
+      <strong>윤희순 (1860–1935)</strong>은 조선 최초의 여성 의병장으로,<br>
+      1896년 <strong>안사람 의병대</strong>를 조직하고 <strong>격문</strong>과 <strong>의병가</strong>를 지어<br>
+      여성들의 항일 참여를 이끌었습니다.<br>
+      을사늑약(1905) 이후에도 저항을 멈추지 않고,<br>
+      1911년 만주로 망명하여 끝까지 독립운동을 이어가다<br>
+      1935년 순국하셨습니다.<br><br>
+      그녀의 용기와 불굴의 정신을 기억합시다. 🇰🇷
+    </div>
+    <button class="ending-restart" id="btn-restart">다시 플레이하기</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   효과음 (Web Audio API)
+══════════════════════════════════════════ */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+function playSound(type) {
+  try {
+    const ctx = getAudioCtx();
+    const master = ctx.createGain();
+    master.gain.value = 0.35;
+    master.connect(ctx.destination);
+
+    if (type === 'correct') {
+      // 상쾌한 두 음 상행
+      [[523.25, 0, 0.12], [659.25, 0.13, 0.18]].forEach(([f, t, d]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.5, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + d);
+        o.connect(g); g.connect(master);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + d + 0.01);
+      });
+    } else if (type === 'wrong') {
+      // 낮고 짧은 버즈
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 160;
+      o.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.2);
+      g.gain.setValueAtTime(0.4, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      o.connect(g); g.connect(master);
+      o.start(); o.stop(ctx.currentTime + 0.28);
+    } else if (type === 'clear') {
+      // 승리 팡파레
+      [[523, 0, 0.1],[659, 0.1, 0.1],[784, 0.2, 0.12],[1047, 0.32, 0.25]].forEach(([f,t,d]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.3, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + d);
+        o.connect(g); g.connect(master);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + d + 0.01);
+      });
+    } else if (type === 'hint') {
+      // 부드러운 알림음
+      [[440, 0, 0.15],[554, 0.15, 0.25]].forEach(([f,t,d]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.25, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + d);
+        o.connect(g); g.connect(master);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + d + 0.01);
+      });
+    } else if (type === 'click') {
+      // 가벼운 클릭
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 800;
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+      o.connect(g); g.connect(master);
+      o.start(); o.stop(ctx.currentTime + 0.07);
+    } else if (type === 'timeout') {
+      // 시간 초과 — 하강 음
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = 400;
+      o.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.3);
+      g.gain.setValueAtTime(0.3, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      o.connect(g); g.connect(master);
+      o.start(); o.stop(ctx.currentTime + 0.38);
+    }
+  } catch(e) { /* 음소거 환경 무시 */ }
+}
+
+/* ══════════════════════════════════════════
+   힌트 자동 타이머 (방 2·4·5 전용)
+   3분 후 자동 표시
+══════════════════════════════════════════ */
+const HINT_DELAY = 3 * 60; // 초
+let hintTimers = {};  // { hintId: intervalId }
+
+function startHintTimer(hintId) {
+  // 이전 타이머 정리
+  if (hintTimers[hintId]) clearInterval(hintTimers[hintId]);
+
+  let remaining = HINT_DELAY;
+  const cdEl = document.getElementById('cd-' + hintId);
+  if (!cdEl) return;
+
+  function tick() {
+    remaining--;
+    const m = String(Math.floor(remaining / 60)).padStart(1,'0');
+    const s = String(remaining % 60).padStart(2,'0');
+    const numEl = cdEl.querySelector('.hint-countdown-num');
+    if (numEl) numEl.textContent = `${m}:${s}`;
+
+    if (remaining <= 0) {
+      clearInterval(hintTimers[hintId]);
+      // 카운트다운 숨기고 힌트 표시
+      cdEl.classList.add('hidden');
+      const box = document.getElementById(hintId);
+      if (box) {
+        box.classList.add('show');
+        playSound('hint');
+      }
+    }
+  }
+
+  tick(); // 즉시 첫 렌더
+  hintTimers[hintId] = setInterval(tick, 1000);
+}
+
+function clearHintTimer(hintId) {
+  if (hintTimers[hintId]) { clearInterval(hintTimers[hintId]); delete hintTimers[hintId]; }
+}
+
+/* ══════════════════════════════════════════
+   파티클 배경
+══════════════════════════════════════════ */
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+for (let i = 0; i < 60; i++) {
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.5 + 0.5,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: -Math.random() * 0.5 - 0.1,
+    alpha: Math.random() * 0.5 + 0.1,
+  });
+}
+
+function animParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let p of particles) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(212,130,10,${p.alpha})`;
+    ctx.fill();
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < -5) { p.y = canvas.height + 5; p.x = Math.random() * canvas.width; }
+  }
+  requestAnimationFrame(animParticles);
+}
+animParticles();
+
+/* ══════════════════════════════════════════
+   등불 생성
+══════════════════════════════════════════ */
+const lanternContainer = document.getElementById('lanterns');
+const lanternPositions = [[8,5],[92,5],[4,50],[96,50],[8,90],[92,90]];
+lanternPositions.forEach(([left,top], i) => {
+  const l = document.createElement('div');
+  l.className = 'lantern';
+  l.style.left = left + '%'; l.style.top = top + '%';
+  l.style.animationDelay = (i * 0.5) + 's';
+  lanternContainer.appendChild(l);
+});
+
+/* ══════════════════════════════════════════
+   게임 상태
+══════════════════════════════════════════ */
+let gameState = {
+  currentRoom: 0,  // 0-indexed
+  score: 0,
+  roomScores: [0,0,0,0,0],
+};
+
+const ROOMS = [
+  { id:1, name:'심문실',      tag:'OX 빠른 판단',    color:'#8b4513' },
+  { id:2, name:'기록 보관실', tag:'순서 배열',        color:'#2d5a7a' },
+  { id:3, name:'감시탑',      tag:'대화 선택지',      color:'#5a2d7a' },
+  { id:4, name:'비밀 창고',   tag:'단어 연결',        color:'#2d7a4a' },
+  { id:5, name:'탈출구',      tag:'빈칸 + 암호 입력', color:'#7a5a10' },
+];
+
+/* ══════════════════════════════════════════
+   화면 전환
+══════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function transitionToRoom(roomIndex, callback) {
+  const overlay = document.getElementById('transition-overlay');
+  const bar = document.getElementById('transition-bar');
+  const txt = document.getElementById('transition-text');
+  const room = ROOMS[roomIndex];
+  txt.textContent = `🔒 방 ${room.id}: ${room.name}`;
+  overlay.classList.add('show');
+  bar.style.width = '0';
+  setTimeout(() => { bar.style.width = '100%'; }, 50);
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    bar.style.width = '0';
+    callback();
+  }, 1200);
+}
+
+/* ══════════════════════════════════════════
+   HUD 업데이트
+══════════════════════════════════════════ */
+function updateHUD() {
+  const hudRooms = document.getElementById('hud-rooms');
+  hudRooms.innerHTML = ROOMS.map((r, i) => {
+    let cls = '';
+    if (i < gameState.currentRoom) cls = 'done';
+    else if (i === gameState.currentRoom) cls = 'current';
+    return `<div class="hud-room-dot ${cls}" title="${r.name}">${i < gameState.currentRoom ? '✓' : r.id}</div>`;
+  }).join('');
+  document.getElementById('hud-score').textContent = `점수: ${gameState.score}`;
+}
+
+/* ══════════════════════════════════════════
+   방 클리어 배너
+══════════════════════════════════════════ */
+function showClearBanner(icon, title, desc, onNext) {
+  const banner = document.getElementById('room-clear-banner');
+  document.getElementById('clear-icon').textContent = icon;
+  document.getElementById('clear-title').textContent = title;
+  document.getElementById('clear-desc').textContent = desc;
+  const btn = document.getElementById('clear-next-btn');
+  btn.textContent = gameState.currentRoom < 4 ? '다음 방으로 →' : '탈출 완료! →';
+  banner.classList.add('show');
+  btn.onclick = () => {
+    banner.classList.remove('show');
+    onNext();
+  };
+}
+
+function addScore(pts) {
+  gameState.score += pts;
+  document.getElementById('hud-score').textContent = `점수: ${gameState.score}`;
+}
+
+/* ══════════════════════════════════════════
+   방 진입
+══════════════════════════════════════════ */
+function enterRoom(index) {
+  gameState.currentRoom = index;
+  updateHUD();
+  showScreen('screen-game');
+  document.getElementById('room-clear-banner').classList.remove('show');
+
+  const renderers = [renderRoom1, renderRoom2, renderRoom3, renderRoom4, renderRoom5];
+  renderers[index]();
+}
+
+/* ══════════════════════════════════════════
+   방 1: 심문실 — OX 퀴즈
+══════════════════════════════════════════ */
+const OX_QUESTIONS = [
+  { q:'을사늑약은 1905년에 체결되어 대한제국의 외교권을 박탈했다.', a:true,  hint:'을사늑약(乙巳勒約)은 1905년 11월 체결된 조약으로 외교권 박탈이 핵심입니다.' },
+  { q:'윤희순은 조선 최초의 여성 의병장으로 알려져 있다.', a:true,  hint:'윤희순은 1860년생으로 조선 최초 여성 의병장으로 기록됩니다.' },
+  { q:'안사람 의병대는 남성으로만 구성된 특수 부대였다.', a:false, hint:'안사람 의병대는 윤희순이 조직한 여성 의병대입니다! 30여 명의 여성이 참여했습니다.' },
+  { q:'윤희순은 격문(檄文)을 지어 여성들의 항일 참여를 호소했다.', a:true,  hint:'윤희순은 격문과 의병가를 지어 민중을 이끌었습니다.' },
+  { q:'대한제국은 을사늑약이 체결된 1905년에 완전히 멸망했다.', a:false, hint:'대한제국의 국권 피탈은 1910년(경술국치)입니다. 을사늑약은 외교권만 박탈했습니다.' },
+  { q:'윤희순은 만주로 망명하여 독립운동을 이어갔다.', a:true,  hint:'윤희순은 1911년 가족과 함께 만주로 망명, 끝까지 독립운동을 했습니다.' },
+];
+
+function renderRoom1() {
+  const room = ROOMS[0];
+  let qIndex = 0, correct = 0, timerInterval = null;
+  const TIME_PER_Q = 8;
+
+  document.getElementById('room-content').innerHTML = `
+    <div class="room-header">
+      <div class="room-number">1</div>
+      <div class="room-title">🏚️ ${room.name}</div>
+      <div class="room-tag">${room.tag}</div>
+    </div>
+    <div class="room-body">
+      <div class="mission-text">
+        📜 심문관이 질문을 던집니다. 각 문장이 맞으면 <strong style="color:#2d9e4f">O</strong>,
+        틀리면 <strong style="color:#c0392b">X</strong>를 빠르게 선택하세요!
+        제한 시간: 문항당 <strong>8초</strong>
+      </div>
+
+      <div class="ox-progress" id="ox-progress">문항 1 / ${OX_QUESTIONS.length}</div>
+      <div class="ox-timer-bar"><div class="ox-timer-fill" id="ox-timer-fill" style="width:100%"></div></div>
+      <div class="ox-question" id="ox-question">${OX_QUESTIONS[0].q}</div>
+      <div class="ox-score-display" id="ox-stars">${OX_QUESTIONS.map(()=>'<span class="ox-star">⭐</span>').join('')}</div>
+      <div class="ox-buttons">
+        <button class="ox-btn o-btn" id="ox-o">O</button>
+        <button class="ox-btn x-btn" id="ox-x">X</button>
+      </div>
+      <div class="ox-feedback" id="ox-feedback"></div>
+    </div>`;
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    let timeLeft = TIME_PER_Q;
+    const fill = document.getElementById('ox-timer-fill');
+    timerInterval = setInterval(() => {
+      timeLeft -= 0.1;
+      const pct = (timeLeft / TIME_PER_Q) * 100;
+      fill.style.width = pct + '%';
+      if (pct < 30) fill.classList.add('low'); else fill.classList.remove('low');
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        handleAnswer(null); // time out
+      }
+    }, 100);
+  }
+
+  function handleAnswer(ans) {
+    clearInterval(timerInterval);
+    const q = OX_QUESTIONS[qIndex];
+    const isCorrect = (ans === q.a);
+    const fb = document.getElementById('ox-feedback');
+    const stars = document.getElementById('ox-stars').querySelectorAll('.ox-star');
+
+    if (isCorrect) {
+      correct++;
+      addScore(100);
+      playSound('correct');
+      fb.textContent = '✅ 정답! ' + q.hint;
+      stars[qIndex].classList.add('on');
+      if (ans === true) document.getElementById('ox-o').classList.add('flash-correct');
+      else document.getElementById('ox-x').classList.add('flash-correct');
+    } else if (ans === null) {
+      playSound('timeout');
+      fb.textContent = '⏰ 시간 초과! ' + q.hint;
+    } else {
+      playSound('wrong');
+      fb.textContent = '❌ 오답! ' + q.hint;
+      if (ans === true) document.getElementById('ox-o').classList.add('flash-wrong');
+      else document.getElementById('ox-x').classList.add('flash-wrong');
+    }
+
+    document.getElementById('ox-o').disabled = true;
+    document.getElementById('ox-x').disabled = true;
+
+    setTimeout(() => {
+      qIndex++;
+      if (qIndex >= OX_QUESTIONS.length) {
+        const bonus = correct >= 5 ? 200 : correct >= 4 ? 100 : 0;
+        addScore(bonus);
+        playSound('clear'); showClearBanner('🔓', '심문실 탈출!',
+          `${OX_QUESTIONS.length}문제 중 ${correct}개 정답 — 역사적 배경을 파악했습니다!`,
+          () => transitionToRoom(1, () => enterRoom(1)));
+      } else {
+        document.getElementById('ox-progress').textContent = `문항 ${qIndex+1} / ${OX_QUESTIONS.length}`;
+        document.getElementById('ox-question').textContent = OX_QUESTIONS[qIndex].q;
+        document.getElementById('ox-feedback').textContent = '';
+        document.getElementById('ox-o').disabled = false;
+        document.getElementById('ox-x').disabled = false;
+        document.getElementById('ox-o').classList.remove('flash-correct','flash-wrong');
+        document.getElementById('ox-x').classList.remove('flash-correct','flash-wrong');
+        document.getElementById('ox-timer-fill').style.width = '100%';
+        startTimer();
+      }
+    }, 1600);
+  }
+
+  document.getElementById('ox-o').addEventListener('click', () => handleAnswer(true));
+  document.getElementById('ox-x').addEventListener('click', () => handleAnswer(false));
+  startTimer();
+}
+
+/* ══════════════════════════════════════════
+   방 2: 기록 보관실 — 시간순 배열
+══════════════════════════════════════════ */
+const TIMELINE_EVENTS = [
+  { id:'e1', text:'경기도 양평에서 태어남', year:1860 },
+  { id:'e2', text:'남편 유제원이 의병 운동에 참여', year:1895 },
+  { id:'e3', text:'안사람 의병대 조직 — 30여 명의 여성 의병 구성', year:1896 },
+  { id:'e4', text:'격문과 의병가를 지어 민중을 독려', year:1900 },
+  { id:'e5', text:'을사늑약 체결 이후 항일 활동 더욱 강화', year:1905 },
+  { id:'e6', text:'가족과 함께 만주(중국 동북부)로 망명', year:1911 },
+  { id:'e7', text:'만주에서 독립운동 계속, 조선독립단 지원', year:1920 },
+  { id:'e8', text:'만주에서 순국', year:1935 },
+];
+
+function renderRoom2() {
+  const shuffled = [...TIMELINE_EVENTS].sort(() => Math.random() - 0.5);
+
+  document.getElementById('room-content').innerHTML = `
+    <div class="room-header">
+      <div class="room-number">2</div>
+      <div class="room-title">📂 기록 보관실</div>
+      <div class="room-tag">순서 배열</div>
+    </div>
+    <div class="room-body">
+      <div class="mission-text">
+        🗂️ 흩어진 기록들을 시간 순서대로 정렬하세요.<br>
+        카드를 드래그하여 위아래로 이동할 수 있습니다.
+      </div>
+      <div class="hint-countdown" id="cd-hint2">💡 힌트까지 <span class="hint-countdown-num">3:00</span></div>
+      <div class="hint-box" id="hint2">
+        🗝️ <strong>큰 흐름으로 기억하기</strong><br>
+        출생(1860) → 의병 참여(1895~1896) → 격문·의병가(1900년대) → 을사늑약(1905) → 만주 망명(1911) → 독립운동(1920년대) → 순국(1935)<br>
+        <em style="color:var(--text-dim)">가장 먼 과거(출생)를 맨 위에, 순국을 맨 아래에 놓으면 쉬워요!</em>
+      </div>
+      <div class="timeline-instruction">⬆️ 위가 과거, 아래가 미래</div>
+      <div class="timeline-cards" id="timeline-cards">
+        ${shuffled.map(e => `
+          <div class="timeline-card" data-id="${e.id}" draggable="true">
+            <span class="timeline-drag-handle">⠿</span>
+            <span class="timeline-card-text">${e.text}</span>
+          </div>`).join('')}
+      </div>
+      <button class="timeline-check-btn" id="timeline-check">순서 확인하기 ✓</button>
+    </div>`;
+
+  // 드래그 앤 드롭
+  let dragEl = null;
+  const cards = document.getElementById('timeline-cards');
+  cards.addEventListener('dragstart', e => {
+    dragEl = e.target.closest('.timeline-card');
+    setTimeout(() => dragEl.classList.add('dragging'), 0);
+  });
+  cards.addEventListener('dragend', e => {
+    if(dragEl) dragEl.classList.remove('dragging');
+    dragEl = null;
+    cards.querySelectorAll('.timeline-card').forEach(c => c.classList.remove('drag-over'));
+  });
+  cards.addEventListener('dragover', e => {
+    e.preventDefault();
+    const target = e.target.closest('.timeline-card');
+    if (target && target !== dragEl) {
+      cards.querySelectorAll('.timeline-card').forEach(c => c.classList.remove('drag-over'));
+      target.classList.add('drag-over');
+      const rect = target.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      if (e.clientY < mid) cards.insertBefore(dragEl, target);
+      else cards.insertBefore(dragEl, target.nextSibling);
+    }
+  });
+
+  // 터치 지원 (모바일)
+  let touchDragEl = null, touchClone = null;
+  cards.addEventListener('touchstart', e => {
+    touchDragEl = e.target.closest('.timeline-card');
+    if (!touchDragEl) return;
+    touchDragEl.style.opacity = '0.5';
+  }, {passive:true});
+  cards.addEventListener('touchmove', e => {
+    if (!touchDragEl) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.('.timeline-card');
+    if (target && target !== touchDragEl) {
+      const rect = target.getBoundingClientRect();
+      if (touch.clientY < rect.top + rect.height/2) cards.insertBefore(touchDragEl, target);
+      else cards.insertBefore(touchDragEl, target.nextSibling);
+    }
+  }, {passive:false});
+  cards.addEventListener('touchend', () => {
+    if (touchDragEl) { touchDragEl.style.opacity = ''; touchDragEl = null; }
+  });
+
+  document.getElementById('timeline-check').addEventListener('click', () => {
+    playSound('click');
+    const currentOrder = [...cards.querySelectorAll('.timeline-card')].map(c => c.dataset.id);
+    const correctOrder = TIMELINE_EVENTS.map(e => e.id);
+    let correct = 0;
+    currentOrder.forEach((id, i) => {
+      const card = cards.querySelector(`[data-id="${id}"]`);
+      if (id === correctOrder[i]) { correct++; card.classList.add('correct-pos'); }
+    });
+
+    const score = Math.round((correct / TIMELINE_EVENTS.length) * 300);
+    addScore(score);
+
+    if (correct === TIMELINE_EVENTS.length) {
+      showClearBanner('🔓', '기록 보관실 탈출!',
+        '생애 사건을 완벽하게 정렬했습니다! 윤희순의 발자취를 파악했습니다.',
+        () => transitionToRoom(2, () => enterRoom(2)));
+    } else if (correct >= Math.floor(TIMELINE_EVENTS.length * 0.7)) {
+      setTimeout(() => {
+        // 정답으로 재정렬 후 클리어
+        correctOrder.forEach(id => {
+          const card = cards.querySelector(`[data-id="${id}"]`);
+          cards.appendChild(card);
+        });
+        clearHintTimer('hint2'); playSound('clear');
+        showClearBanner('🔓', '기록 보관실 탈출!',
+          `${correct}/${TIMELINE_EVENTS.length} 정렬 완료! 실제 순서로 보정되었습니다.`,
+          () => transitionToRoom(2, () => enterRoom(2)));
+      }, 1000);
+    } else {
+      // 힌트 - 정렬 다시
+      playSound('wrong');
+      const btn = document.getElementById('timeline-check');
+      btn.textContent = '다시 시도하세요! 70% 이상 맞춰야 합니다';
+      btn.style.borderColor = '#ff4444'; btn.style.color = '#ff4444';
+      setTimeout(() => {
+        btn.textContent = '순서 확인하기 ✓';
+        btn.style.borderColor = ''; btn.style.color = '';
+      }, 2000);
+    }
+  });
+
+  startHintTimer('hint2');
+}
+
+/* ══════════════════════════════════════════
+   방 3: 감시탑 — 대화 선택지
+══════════════════════════════════════════ */
+const DIALOGUES = [
+  {
+    situation: '일제 감옥에서 심문관이 말합니다. "지금 당장 의병 활동을 그만두겠다고 선언하면 살려주겠소. 그렇지 않으면..."',
+    question: '윤희순이라면 어떻게 대답했을까요?',
+    choices: [
+      { text:'알겠습니다... 그만하겠습니다.', correct:false },
+      { text:'나라를 잃고도 목숨만 남으면 무엇이 남겠소? 나는 포기하지 않겠소!', correct:true },
+      { text:'잠시 생각해볼 시간을 주시오.', correct:false },
+      { text:'가족이 있으니 잠시 물러나겠소.', correct:false },
+    ],
+    feedback_correct: '🌟 윤희순은 을미의병 당시 "죽어도 왜적의 앞에 무릎 꿇지 않겠다"는 정신을 가졌습니다.',
+    feedback_wrong: '윤희순은 어떤 위협에도 독립 의지를 꺾지 않았습니다. 불굴의 정신이 그녀의 핵심 가치였습니다.',
+  },
+  {
+    situation: '마을의 여성들이 모여 말합니다. "우리가 여자인데 무얼 할 수 있겠어요? 나랏일은 남자들이 하는 거지..."',
+    question: '윤희순이라면 어떻게 말했을까요?',
+    choices: [
+      { text:'그렇죠, 집에서 가족이나 돌봅시다.', correct:false },
+      { text:'나라가 위기에 처했는데 여자라고 가만히 있을 수 없습니다. 함께 나섭시다!', correct:true },
+      { text:'남자들이 해결해줄 테니 기다립시다.', correct:false },
+      { text:'어쩔 수 없는 일이에요.', correct:false },
+    ],
+    feedback_correct: '✨ 윤희순은 1896년 안사람 의병대를 직접 조직하여 "여성도 나라를 지킬 수 있다"는 것을 행동으로 보였습니다.',
+    feedback_wrong: '윤희순은 30여 명의 여성을 모아 안사람 의병대를 만들었습니다. 그녀는 여성의 참여를 직접 이끈 선구자입니다.',
+  },
+  {
+    situation: '만주에서 독립운동 자금과 인원이 부족해졌습니다. 동료들이 낙담하여 포기하자고 합니다.',
+    question: '윤희순이라면 어떤 결정을 했을까요?',
+    choices: [
+      { text:'포기하자. 더 이상 희망이 없다.', correct:false },
+      { text:'일본과 타협하여 평화롭게 지내자.', correct:false },
+      { text:'학교를 세워 아이들을 교육하자. 다음 세대가 독립을 이룰 것이다.', correct:true },
+      { text:'고국으로 돌아가 숨어 지내자.', correct:false },
+    ],
+    feedback_correct: '🏫 윤희순은 실제로 만주에서 조선독립단을 지원하고, 동창학교(東昌學校)를 세워 동포 자녀들을 교육했습니다.',
+    feedback_wrong: '윤희순은 만주에서도 포기하지 않고 교육 사업을 통해 독립 정신을 다음 세대에 이었습니다.',
+  },
+];
+
+function renderRoom3() {
+  let dIndex = 0, dlScore = 0;
+
+  function renderDialogue() {
+    const d = DIALOGUES[dIndex];
+    document.getElementById('room-content').innerHTML = `
+      <div class="room-header">
+        <div class="room-number">3</div>
+        <div class="room-title">🗼 감시탑</div>
+        <div class="room-tag">대화 선택지</div>
+      </div>
+      <div class="room-body">
+        <div class="mission-text">
+          💬 상황을 읽고 <strong>윤희순이라면 어떻게 말했을지</strong> 선택하세요.
+        </div>
+
+        <div class="dialogue-progress">상황 ${dIndex+1} / ${DIALOGUES.length}</div>
+        <div class="dialogue-scene">
+          <div class="dialogue-situation">${d.situation}</div>
+          <div class="dialogue-question">${d.question}</div>
+        </div>
+        <div class="dialogue-choices" id="dialogue-choices">
+          ${d.choices.map((c,i) => `<button class="dialogue-choice" data-index="${i}">${c.text}</button>`).join('')}
+        </div>
+        <div class="dialogue-feedback" id="dialogue-feedback"></div>
+        <button class="dialogue-next-btn" id="dialogue-next">
+          ${dIndex < DIALOGUES.length-1 ? '다음 상황 →' : '결과 확인 →'}
+        </button>
+      </div>`;
+
+    let answered = false;
+    document.getElementById('dialogue-choices').querySelectorAll('.dialogue-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (answered) return;
+        answered = true;
+        const idx = parseInt(btn.dataset.index);
+        const isCorrect = d.choices[idx].correct;
+        const fb = document.getElementById('dialogue-feedback');
+
+        document.getElementById('dialogue-choices').querySelectorAll('.dialogue-choice').forEach((b,i) => {
+          b.disabled = true;
+          if (d.choices[i].correct) b.classList.add('reveal-correct');
+        });
+
+        if (isCorrect) {
+          btn.classList.add('selected-correct');
+          fb.textContent = d.feedback_correct;
+          fb.className = 'dialogue-feedback show correct';
+          addScore(150);
+          dlScore++;
+          playSound('correct');
+        } else {
+          btn.classList.add('selected-wrong');
+          fb.textContent = '❌ ' + d.feedback_wrong;
+          fb.className = 'dialogue-feedback show wrong';
+          playSound('wrong');
+        }
+
+        document.getElementById('dialogue-next').classList.add('show');
+      });
+    });
+
+    document.getElementById('dialogue-next').addEventListener('click', () => {
+      dIndex++;
+      if (dIndex < DIALOGUES.length) {
+        renderDialogue();
+      } else {
+        playSound('clear'); showClearBanner('🔓', '감시탑 탈출!',
+          `윤희순의 정신과 가치를 이해했습니다! ${dlScore}/${DIALOGUES.length} 정답`,
+          () => transitionToRoom(3, () => enterRoom(3)));
+      }
+    });
+  }
+
+  renderDialogue();
+}
+
+/* ══════════════════════════════════════════
+   방 4: 비밀 창고 — 단어 연결 매칭
+══════════════════════════════════════════ */
+const MATCH_PAIRS = [
+  { action:'안사람 의병대 조직',     value:'여성 리더십과 주체성' },
+  { action:'격문(檄文) 작성',        value:'글로 하는 민중 계몽' },
+  { action:'만주 망명 후 활동 지속', value:'불굴의 독립 의지' },
+  { action:'동창학교 설립·운영',     value:'미래 세대 교육' },
+  { action:'의병가(義兵歌) 제작',    value:'노래로 하는 정신적 저항' },
+];
+
+function renderRoom4() {
+  const shuffledActions = [...MATCH_PAIRS].sort(() => Math.random()-0.5);
+  const shuffledValues  = [...MATCH_PAIRS].sort(() => Math.random()-0.5);
+  let selectedAction = null, matchCount = 0;
+
+  document.getElementById('room-content').innerHTML = `
+    <div class="room-header">
+      <div class="room-number">4</div>
+      <div class="room-title">🏚️ 비밀 창고</div>
+      <div class="room-tag">단어 연결</div>
+    </div>
+    <div class="room-body">
+      <div class="mission-text">
+        🔗 윤희순의 <strong>행동</strong>과 그 행동이 담고 있는 <strong>가치</strong>를 연결하세요.<br>
+        왼쪽 행동 카드 → 오른쪽 가치 카드 순으로 클릭하세요.
+      </div>
+      <div class="hint-countdown" id="cd-hint4">💡 힌트까지 <span class="hint-countdown-num">3:00</span></div>
+      <div class="hint-box" id="hint4">
+        🗝️ <strong>행동 → 가치 연결 힌트</strong><br>
+        • 의병대 조직 → 여성의 <strong>주체적 참여</strong><br>
+        • 격문 작성 → <strong>글(문자)</strong>을 통한 활동<br>
+        • 망명 후 활동 → 포기하지 않는 <strong>의지</strong><br>
+        • 학교 설립 → <strong>교육</strong>으로 미래를 준비<br>
+        • 의병가 제작 → <strong>노래(음악)</strong>를 통한 활동
+      </div>
+      <div class="match-container">
+        <div>
+          <div class="match-col-label">행동</div>
+          <div class="match-panel" id="match-actions">
+            ${shuffledActions.map((p,i)=>`
+              <div class="match-item" data-pair="${p.action}" data-type="action">${p.action}</div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="match-divider" style="font-size:1.5rem;color:var(--amber);">⟷</div>
+        <div>
+          <div class="match-col-label">가치</div>
+          <div class="match-panel" id="match-values">
+            ${shuffledValues.map((p,i)=>`
+              <div class="match-item" data-pair="${p.value}" data-type="value">${p.value}</div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:0.8rem;font-size:0.75rem;color:var(--text-dim);font-family:'Noto Sans KR',sans-serif;" id="match-status">
+        행동 카드를 먼저 선택하세요
+      </div>
+    </div>`;
+
+  // 행동과 가치 대응 맵
+  const pairMap = Object.fromEntries(MATCH_PAIRS.map(p => [p.action, p.value]));
+
+  function handleMatchClick(el) {
+    if (el.classList.contains('matched')) return;
+    const type = el.dataset.type;
+
+    if (type === 'action') {
+      document.querySelectorAll('.match-item[data-type="action"]').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedAction = el;
+      document.getElementById('match-status').textContent = '이제 오른쪽에서 가치를 선택하세요';
+    } else if (type === 'value' && selectedAction) {
+      const correctValue = pairMap[selectedAction.dataset.pair];
+      if (el.dataset.pair === correctValue) {
+        el.classList.add('matched');
+        selectedAction.classList.remove('selected');
+        selectedAction.classList.add('matched');
+        selectedAction = null;
+        matchCount++;
+        addScore(100);
+        playSound('correct');
+        document.getElementById('match-status').textContent = `✅ ${matchCount}/${MATCH_PAIRS.length} 연결 완료!`;
+        if (matchCount === MATCH_PAIRS.length) {
+          addScore(200);
+          clearHintTimer('hint4');
+          setTimeout(() => {
+            playSound('clear');
+            showClearBanner('🔓', '비밀 창고 탈출!',
+              '모든 행동과 가치를 올바르게 연결했습니다! 윤희순의 행동 철학을 이해했습니다.',
+              () => transitionToRoom(4, () => enterRoom(4)));
+          }, 600);
+        }
+      } else {
+        el.classList.add('wrong-flash');
+        selectedAction.classList.add('wrong-flash');
+        playSound('wrong');
+        setTimeout(() => {
+          el.classList.remove('wrong-flash');
+          if(selectedAction) selectedAction.classList.remove('wrong-flash');
+        }, 600);
+        document.getElementById('match-status').textContent = '❌ 다시 시도하세요';
+      }
+    }
+  }
+
+  document.getElementById('match-actions').addEventListener('click', e => {
+    const el = e.target.closest('.match-item');
+    if(el) handleMatchClick(el);
+  });
+  document.getElementById('match-values').addEventListener('click', e => {
+    const el = e.target.closest('.match-item');
+    if(el) handleMatchClick(el);
+  });
+
+  startHintTimer('hint4');
+}
+
+/* ══════════════════════════════════════════
+   방 5: 탈출구 — 빈칸 채우기 + 암호 입력
+══════════════════════════════════════════ */
+const BLANKS = [
+  {
+    before:'윤희순은 ',
+    after:'년에 최초의 여성 의병대를 조직했다.',
+    answer:'1896',
+    size:5,
+    hint:'안사람 의병대가 조직된 연도입니다.',
+  },
+  {
+    before:'그녀가 조직한 여성 의병대의 이름은 "',
+    after:'의병대"이다.',
+    answer:'안사람',
+    size:5,
+    hint:'집 안의 여성, 즉 부녀자들로 구성된 의병대입니다.',
+  },
+  {
+    before:'윤희순은 ',
+    after:'을(를) 작성하여 여성들의 항일 참여를 촉구했다.',
+    answer:'격문',
+    size:4,
+    hint:'군사·정치적 목적으로 민중에게 알리는 글입니다.',
+  },
+  {
+    before:'그녀는 1911년 ',
+    after:'(으)로 망명하여 끝까지 독립운동을 이어갔다.',
+    answer:'만주',
+    size:4,
+    hint:'현재 중국 동북부 지방의 옛 이름입니다.',
+  },
+];
+const FINAL_PASSWORD = '1896';
+
+function renderRoom5() {
+  let blanksCorrect = new Array(BLANKS.length).fill(false);
+
+  document.getElementById('room-content').innerHTML = `
+    <div class="room-header">
+      <div class="room-number">5</div>
+      <div class="room-title">🚪 탈출구</div>
+      <div class="room-tag">빈칸 + 암호 입력</div>
+    </div>
+    <div class="room-body">
+      <div class="mission-text">
+        📝 빈칸을 모두 채운 후, 최종 암호를 입력하면 자유입니다!<br>
+        <strong style="color:var(--amber-light)">암호 힌트:</strong> 안사람 의병대가 조직된 연도 (4자리 숫자)
+      </div>
+      <div class="hint-countdown" id="cd-hint5">💡 힌트까지 <span class="hint-countdown-num">3:00</span></div>
+      <div class="hint-box" id="hint5">
+        🗝️ <strong>빈칸 정답 힌트</strong><br>
+        ① 여성 의병대 조직 연도 → <em>1896년대 중반</em><br>
+        ② 여성 의병대 이름 → <em>"집 안의 사람"이라는 뜻</em><br>
+        ③ 민중에게 알리는 글 → <em>격(激)으로 시작하는 두 글자</em><br>
+        ④ 망명 지역 → <em>현재 중국 동북부</em><br>
+        🔐 <strong>최종 암호</strong> = 안사람 의병대가 조직된 <strong>4자리 연도</strong>
+      </div>
+      <div class="blanks-questions" id="blanks-questions">
+        ${BLANKS.map((b,i) => `
+          <div class="blank-row" id="blank-row-${i}">
+            <span>${b.before}</span>
+            <input class="blank-input" id="blank-input-${i}"
+              type="text" maxlength="${b.answer.length + 2}"
+              placeholder="${'_'.repeat(b.answer.length)}"
+              autocomplete="off" spellcheck="false">
+            <span>${b.after}</span>
+          </div>
+        `).join('')}
+      </div>
+      <button class="blanks-check-btn" id="blanks-check">답 확인하기 ✓</button>
+      <div class="password-section" id="password-section">
+        <div class="password-hint">
+          🎉 빈칸을 모두 채웠습니다!<br>
+          이제 <strong>최종 암호</strong>를 입력하세요.<br>
+          <em style="font-size:0.75rem;color:var(--text-dim)">힌트: 안사람 의병대가 조직된 연도</em>
+        </div>
+        <div class="password-input-row">
+          <input class="password-input" id="password-input"
+            type="text" maxlength="4" placeholder="• • • •"
+            autocomplete="off">
+          <button class="password-submit" id="password-submit">입력</button>
+        </div>
+        <div class="password-feedback" id="password-feedback"></div>
+      </div>
+    </div>`;
+
+  document.getElementById('blanks-check').addEventListener('click', () => {
+    playSound('click');
+    let allCorrect = true;
+    BLANKS.forEach((b, i) => {
+      const inp = document.getElementById(`blank-input-${i}`);
+      const val = inp.value.trim();
+      if (val === b.answer) {
+        inp.classList.add('correct');
+        inp.classList.remove('wrong');
+        blanksCorrect[i] = true;
+      } else {
+        inp.classList.add('wrong');
+        inp.classList.remove('correct');
+        blanksCorrect[i] = false;
+        allCorrect = false;
+        setTimeout(() => inp.classList.remove('wrong'), 700);
+        // 힌트 표시
+        const row = document.getElementById(`blank-row-${i}`);
+        let hint = row.querySelector('.blank-hint');
+        if (!hint) {
+          hint = document.createElement('div');
+          hint.className = 'blank-hint';
+          hint.style.cssText = 'font-size:0.7rem;color:var(--text-dim);margin-top:0.2rem;width:100%;font-family:"Noto Sans KR",sans-serif;';
+          row.appendChild(hint);
+        }
+        hint.textContent = '💡 ' + b.hint;
+      }
+    });
+
+    if (allCorrect) {
+      playSound('correct');
+      addScore(300);
+      document.getElementById('password-section').classList.add('show');
+      document.getElementById('blanks-check').disabled = true;
+      document.getElementById('blanks-check').textContent = '✅ 모든 빈칸 완료!';
+    } else {
+      playSound('wrong');
+    }
+  });
+
+  document.getElementById('password-submit').addEventListener('click', checkPassword);
+  document.getElementById('password-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkPassword();
+  });
+
+  function checkPassword() {
+    const val = document.getElementById('password-input').value.trim();
+    const fb = document.getElementById('password-feedback');
+    if (val === FINAL_PASSWORD) {
+      addScore(500);
+      clearHintTimer('hint5');
+      playSound('clear');
+      fb.style.color = '#4dff80';
+      fb.textContent = '✅ 정답! 탈출합니다...';
+      document.getElementById('password-submit').disabled = true;
+      setTimeout(() => {
+        showClearBanner('🎊', '탈출 성공!',
+          '5개의 방을 모두 클리어했습니다! 의병장 윤희순의 위대한 삶을 배웠습니다!',
+          () => showEnding());
+      }, 1000);
+    } else {
+      playSound('wrong');
+      fb.style.color = '#ff4444';
+      fb.textContent = '❌ 틀렸습니다. 다시 시도하세요. (힌트: 안사람 의병대 조직 연도)';
+      document.getElementById('password-input').classList.add('wrong');
+      setTimeout(() => document.getElementById('password-input').classList.remove('wrong'), 500);
+    }
+  }
+
+  startHintTimer('hint5');
+}
+
+/* ══════════════════════════════════════════
+   엔딩
+══════════════════════════════════════════ */
+function showEnding() {
+  document.getElementById('ending-score').textContent = `🏆 최종 점수: ${gameState.score}점`;
+  showScreen('screen-ending');
+}
+
+/* ══════════════════════════════════════════
+   시작 / 재시작
+══════════════════════════════════════════ */
+document.getElementById('btn-start').addEventListener('click', () => {
+  playSound('click');
+  gameState = { currentRoom:0, score:0, roomScores:[0,0,0,0,0] };
+  transitionToRoom(0, () => enterRoom(0));
+});
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+  playSound('click');
+  gameState = { currentRoom:0, score:0, roomScores:[0,0,0,0,0] };
+  showScreen('screen-intro');
+});
+</script>
+</body>
+</html>
